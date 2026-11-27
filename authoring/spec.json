@@ -1,0 +1,370 @@
+{
+  "name": "promotions",
+  "version": "0.1.0",
+  "sourceRevision": "219d7dc979278f850fe0efd83c5e11eee26c3217",
+  "title": "Promotions",
+  "description": "Packs of sessions of a catalogue item at a discount, sold as gift cards, with titles in each language, an image and a schedule that switches them on and off, kept in a records store.",
+  "facilities": [
+    {
+      "id": "promotions",
+      "description": "Promotions with scheduled switching on and off, pack prices, covered items and links, kept in a records store"
+    }
+  ],
+  "provides": [
+    {
+      "id": "promotions",
+      "type": "com.clodhub/promotions",
+      "version": "1.0.0",
+      "path": "interfaces/promotions.json"
+    }
+  ],
+  "requires": [
+    {
+      "id": "records",
+      "type": "com.clodhub/records",
+      "version": "1.0.0",
+      "path": "interfaces/required-records.json"
+    }
+  ],
+  "collect": [
+    {
+      "id": "maximumPackSize",
+      "type": "integer",
+      "grammar": "integer",
+      "required": false,
+      "secret": false,
+      "default": 100
+    },
+    {
+      "id": "maximumImageBytes",
+      "type": "integer",
+      "grammar": "integer",
+      "required": false,
+      "secret": false,
+      "default": 524288
+    },
+    {
+      "id": "featuredCount",
+      "type": "integer",
+      "grammar": "integer",
+      "required": false,
+      "secret": false,
+      "default": 2
+    },
+    {
+      "id": "imageTypes",
+      "type": "string",
+      "grammar": "label",
+      "required": false,
+      "secret": false,
+      "default": "jpeg png webp gif"
+    }
+  ],
+  "dependencies": [],
+  "tools": {
+    "node": "26.5"
+  },
+  "suites": [
+    {
+      "id": "web",
+      "argv": [
+        "node",
+        "--test",
+        "tests/web.test.ts"
+      ]
+    }
+  ],
+  "templates": [
+    "implementation/web/settings.ts"
+  ],
+  "text": {
+    "purpose": "A promotion is a pack of sessions of one catalogue item at a discount, such as five massages at 10% off, with a title and conditions in each of the shop's languages, an optional image and a schedule that switches it on and off. The pack is sold as a gift card for that many sessions: the application takes the pack this component prices (`packOffer`) to gift cards' checkout. The rules (which items a promotion covers, the pack price in whole currency units, where its card links, the checks on the owner's form and which schedules are due) are pure and run the same in the browser and on the server; the server keeps the promotions in the records store the application passes.",
+    "userInputs": "`maximumPackSize` bounds the sessions in a pack: a larger pack is lowered to it, as the source lowered packs to 100. `maximumImageBytes` and `imageTypes` limit the image kept in each promotion (512 KB of JPEG, PNG, WebP or GIF by default; `imageTypes` lists image subtypes separated by spaces). `featuredCount` is how many promotions the home page features.",
+    "integration": "The application creates the service once per process with `createPromotions({ records })` and calls `ensureIndexes()` at start. The owner's routes (behind staff-access) call `create`, `update`, `setActive`, `remove` and `list()`; the storefront's routes call `list({ activeOnly: true })`, `featured()` and `get(id)`, each of which applies the due schedules first. Pages import `coveredItems`, `linkTarget` and `packPrice` from `web/index.ts` and give them the catalogue's `index()` to show the covered items and their pack prices. To sell a pack, the gift card route calls `get(id)`, then `packOffer(promotion, catalogue.item(slug, language), minutes, money.minorDigits(currency))`, and passes `offer.pack` to gift cards' `checkout(purchase, urls, { pack })`; promotions never imports gift cards. Schedule times are instants: the owner's page turns its wall-clock times into instants with opening-hours' `zonedInstant` before sending them.",
+    "infrastructure": "No service or account. Promotions are documents in the records collection `promotions` (`PROMOTIONS_COLLECTION`), images included, so each document is at most `maximumImageBytes` of image (a third more as base64) plus a few kilobytes.",
+    "verification": "`tests/web.test.ts` checks the settings template and its defaults; coverage; covered items; pack prices and offers priced from the catalogue; links; the form checks; due schedules; the service over the records fixture (creation, schedules by an injected clock, switching by hand, featured and listed promotions, updates, removal, indexes); the records export carried to another store; and the example. The promotions class suite (`classes/promotions-class/check.mjs`) checks the same contract against any implementation.",
+    "scenarios": "Example Studio schedules a spring pack of five Relaxing Massages at 10% off for April. It switches on when April starts, the home page features it and links to the massage, and the 60-minute pack sells as a five-session gift card for 338 euros (5 x 75 euros less 10%, rounded to whole euros). The owner switches another promotion off early by hand and it stays off although its start date has passed.",
+    "updates": "Patch updates replace the files only; promotions stay in the records store in the form `interfaces/promotion.schema.json` describes. Removing the component leaves the collection `promotions` in the store; gift cards already sold for a promotion keep their sessions."
+  },
+  "agentInstructions": "Select this component for the promotions slot when the shop sells packs of sessions (the recipe's promotions feature). Leave the settings at their defaults unless the owner asks for larger packs or images. Connect `records` to the records slot's component. The application's gift card route joins promotions and gift cards: it prices the pack with `packOffer` and passes `offer.pack` to gift cards' checkout.",
+  "developerInstructions": "Nothing to supply. Call `ensureIndexes()` once at start and keep the owner's routes behind staff-access. Send schedule times as instants with their zone (JSON's Date text). Show prices with money's `formatMoney`; `packPrice` already rounds packs to whole currency units.",
+  "suitability": {
+    "format": 1,
+    "jobs": [
+      "promotions"
+    ],
+    "profiles": [
+      {
+        "id": "any",
+        "load": {},
+        "cost": "none",
+        "regions": [
+          "any"
+        ],
+        "compliance": []
+      }
+    ],
+    "notes": "No provider of its own: promotions live in the records store the application passes."
+  },
+  "migration": {
+    "format": 1,
+    "stores": [
+      {
+        "id": "promotions",
+        "schema": {
+          "name": "com.clodhub/promotion",
+          "version": "1.0.0",
+          "file": "interfaces/promotion.schema.json"
+        }
+      }
+    ],
+    "export": [
+      {
+        "format": "ndjson",
+        "portable": true,
+        "operation": "exportAll",
+        "description": "The records store's Records.exportAll: the collection promotions as records export lines, each document as `interfaces/promotion.schema.json` describes it, with its dates as {\"$date\": ISO text} and its image as base64."
+      }
+    ],
+    "import": [
+      {
+        "format": "ndjson",
+        "portable": true,
+        "operation": "importAll"
+      }
+    ],
+    "steps": [],
+    "verification": {
+      "counts": true,
+      "checksums": "none: compare the exported lines of the collection promotions in the source and the destination, which are the same text for the same documents",
+      "sampleReadBack": 20,
+      "endToEnd": "tests/web.test.ts"
+    },
+    "limits": {
+      "maxMegabytes": 100,
+      "requiresStop": false,
+      "cannotPreserve": [
+        "changes the owner makes between the export and the import"
+      ]
+    },
+    "retention": {
+      "afterRemovalDays": 0
+    }
+  },
+  "infrastructure": {
+    "accounts": [],
+    "deployedReason": "No deployed service: promotions live in the records store the application passes."
+  },
+  "modules": {
+    "web": "web/index.ts",
+    "server": "server/index.ts"
+  },
+  "toolchains": {
+    "server": [
+      {
+        "name": "node",
+        "versionRange": ">=26.5.0 <27.0.0",
+        "probe": [
+          "node",
+          "--version"
+        ],
+        "install": {
+          "macos": [
+            "brew",
+            "install",
+            "node"
+          ],
+          "windows": [
+            "winget",
+            "install",
+            "--exact",
+            "--id",
+            "OpenJS.NodeJS"
+          ],
+          "linux": null
+        },
+        "manual": "Without the package manager, install Node 26 from nodejs.org (the installer, or the zip or tar archive with its folder put first on PATH); on Linux also from the NodeSource repository."
+      }
+    ],
+    "web": [
+      {
+        "name": "node",
+        "versionRange": ">=26.5.0 <27.0.0",
+        "probe": [
+          "node",
+          "--version"
+        ],
+        "install": {
+          "macos": [
+            "brew",
+            "install",
+            "node"
+          ],
+          "windows": [
+            "winget",
+            "install",
+            "--exact",
+            "--id",
+            "OpenJS.NodeJS"
+          ],
+          "linux": null
+        },
+        "manual": "Without the package manager, install Node 26 from nodejs.org (the installer, or the zip or tar archive with its folder put first on PATH); on Linux also from the NodeSource repository."
+      }
+    ]
+  },
+  "upstream": [],
+  "compatibility": {
+    "runtimes": {
+      "node": ">=26.5.0 <27.0.0"
+    },
+    "frameworks": {},
+    "dependencies": [],
+    "styles": {
+      "scope": "none",
+      "namespaces": [],
+      "conflicts": []
+    }
+  },
+  "maintenance": {
+    "owners": [
+      "Level N Ltd"
+    ],
+    "contact": "https://github.com/clodhub/promotions/issues",
+    "repository": "https://github.com/clodhub/promotions",
+    "updates": {
+      "source": "https://github.com/clodhub/promotions/releases",
+      "strategy": "manual"
+    }
+  },
+  "classes": [
+    {
+      "reference": {
+        "name": "pkg:clod/com.clodhub/promotions-class",
+        "version": "1.0.0",
+        "digest": "fe536c2ac3bd5b0fb191393a6067696339f81519841565faf1c01696b0e6171f"
+      },
+      "descriptor": {
+        "format": 3,
+        "name": "pkg:clod/com.clodhub/promotions-class",
+        "version": "1.0.0",
+        "title": "Promotions",
+        "summary": "Packs of sessions of covered catalogue items at a discount, sold as gift cards, with an image and scheduled switching on and off",
+        "category": "commerce/catalogue-and-pricing",
+        "presentation": "none",
+        "provides": [
+          {
+            "type": "com.clodhub/promotions",
+            "version": "1.0.0",
+            "path": "classes/promotions-class/promotions.json",
+            "modules": {
+              "web": [
+                "web/index.ts"
+              ],
+              "server": [
+                "server/index.ts"
+              ]
+            }
+          }
+        ],
+        "requires": [
+          {
+            "type": "com.clodhub/records",
+            "version": "1.0.0"
+          }
+        ],
+        "settings": {
+          "type": "object",
+          "properties": {
+            "maximumPackSize": {
+              "type": "integer"
+            },
+            "maximumImageBytes": {
+              "type": "integer"
+            },
+            "featuredCount": {
+              "type": "integer"
+            },
+            "imageTypes": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9 -]{0,63}$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "inventory": [
+          {
+            "path": "classes/promotions-class/check.mjs",
+            "digest": "aeab0a7abc08b9bcc349b4f19a97599c395a71434353183d56af227f881b813b"
+          },
+          {
+            "path": "classes/promotions-class/promotion.schema.json",
+            "digest": "ddd37a7b27afe8b0bd34e544aa4be5b1123aaeb5fa41aa0e038679317f2429fa"
+          },
+          {
+            "path": "classes/promotions-class/promotions.json",
+            "digest": "5783f4513c7d591f36fd96ba89a40a11549126d5b589c4df41768a94778f3c27"
+          },
+          {
+            "path": "classes/promotions-class/records.ts",
+            "digest": "f4989bd36054bae7fd4fe56744d16050d9bb464d5f79081fbd372635975c91c3"
+          },
+          {
+            "path": "classes/promotions-class/runtime.mjs",
+            "digest": "1d85f0dae92d5c6c859cd48a4211a933718ae3e168554a2b00806183c4b661f0"
+          }
+        ],
+        "verification": [
+          {
+            "id": "shared",
+            "root": "package",
+            "argv": [
+              "node",
+              "classes/promotions-class/check.mjs"
+            ],
+            "cwd": ".",
+            "prepare": [],
+            "tools": {
+              "node": "26.5"
+            },
+            "fixtures": [
+              "classes/promotions-class/check.mjs",
+              "classes/promotions-class/records.ts"
+            ],
+            "locks": [],
+            "network": false,
+            "timeoutSeconds": 60,
+            "expectedExit": 0,
+            "scope": "required-local",
+            "requirements": []
+          }
+        ]
+      }
+    }
+  ],
+  "implements": [
+    {
+      "name": "pkg:clod/com.clodhub/promotions-class",
+      "version": "1.0.0",
+      "digest": "fe536c2ac3bd5b0fb191393a6067696339f81519841565faf1c01696b0e6171f"
+    }
+  ],
+  "release": {
+    "channel": "features",
+    "fixes": []
+  },
+  "images": [],
+  "vulnerabilityWaivers": [],
+  "supportedPlatforms": [
+    "server",
+    "web"
+  ],
+  "licence": "Apache-2.0",
+  "licenceFile": "LICENCE",
+  "noticeFile": "NOTICE",
+  "platforms": [
+    "server",
+    "web"
+  ]
+}
