@@ -19,15 +19,15 @@ function clock(start: string) {
 const HOUR = 60;
 const base64Of = (bytes: number) => Buffer.alloc(bytes, 7).toString("base64");
 const index = [
-  { slug: "relaxing-massage", categorySlug: "massage" },
-  { slug: "aromatherapy-massage", categorySlug: "massage" },
-  { slug: "deep-facial", categorySlug: "facials" },
-  { slug: "hydrating-facial", categorySlug: "facials" },
+  { slug: "example-service-1", categorySlug: "example-category-1" },
+  { slug: "example-service-3", categorySlug: "example-category-1" },
+  { slug: "example-service-2", categorySlug: "example-category-2" },
+  { slug: "example-service-8", categorySlug: "example-category-2" },
 ];
 const scope = (fields: Partial<{ itemSlugs: string[]; categorySlugs: string[]; allItems: boolean }>) => ({
   itemSlugs: [], categorySlugs: [], allItems: false, ...fields,
 });
-const pack = { title: { en: "Spring massage pack" }, itemSlugs: ["relaxing-massage"], packSize: 5, discountPercent: 10 };
+const pack = { title: { en: "Spring pack" }, itemSlugs: ["example-service-1"], packSize: 5, discountPercent: 10 };
 
 test("the settings template names only declared plain settings and renders to the defaults", async () => {
   assert.deepEqual(placeholders(template).sort(), ["featuredCount", "imageTypes", "maximumImageBytes", "maximumPackSize"]);
@@ -45,18 +45,18 @@ test("the settings template names only declared plain settings and renders to th
 });
 
 test("an item is covered by all items, its own slug or its own category", () => {
-  assert.equal(coversItem(scope({ itemSlugs: ["relaxing-massage"] }), "relaxing-massage", "massage"), true);
-  assert.equal(coversItem(scope({ categorySlugs: ["facials"] }), "deep-facial", "facials"), true);
-  assert.equal(coversItem(scope({ categorySlugs: ["facials"] }), "relaxing-massage", "massage"), false);
+  assert.equal(coversItem(scope({ itemSlugs: ["example-service-1"] }), "example-service-1", "example-category-1"), true);
+  assert.equal(coversItem(scope({ categorySlugs: ["example-category-2"] }), "example-service-2", "example-category-2"), true);
+  assert.equal(coversItem(scope({ categorySlugs: ["example-category-2"] }), "example-service-1", "example-category-1"), false);
   assert.equal(coversItem(scope({ allItems: true }), "anything", "any"), true);
-  assert.equal(coversItem(scope({}), "relaxing-massage", "massage"), false);
+  assert.equal(coversItem(scope({}), "example-service-1", "example-category-1"), false);
 });
 
 test("covered items: the promotion's own items first, then its categories' items in catalogue order, unknown slugs left out", () => {
-  assert.deepEqual(coveredItems(scope({ itemSlugs: ["deep-facial", "gone"], categorySlugs: ["massage"] }), index), [
-    { slug: "deep-facial", categorySlug: "facials" },
-    { slug: "relaxing-massage", categorySlug: "massage" },
-    { slug: "aromatherapy-massage", categorySlug: "massage" },
+  assert.deepEqual(coveredItems(scope({ itemSlugs: ["example-service-2", "gone"], categorySlugs: ["example-category-1"] }), index), [
+    { slug: "example-service-2", categorySlug: "example-category-2" },
+    { slug: "example-service-1", categorySlug: "example-category-1" },
+    { slug: "example-service-3", categorySlug: "example-category-1" },
   ]);
   assert.deepEqual(coveredItems(scope({ allItems: true }), index), index);
   assert.deepEqual(coveredItems(scope({ categorySlugs: ["nails"] }), index), []);
@@ -75,41 +75,41 @@ test("a pack costs the item price times the pack size less the discount, in whol
 });
 
 test("the pack offer for a gift card checkout is priced from the catalogue, never from the page's total", () => {
-  const promo = { _id: "p1", active: true, packSize: 5, discountPercent: 10, ...scope({ categorySlugs: ["massage"] }) };
-  const massage = { slug: "relaxing-massage", categorySlug: "massage", options: [{ minutes: 45, price: 6000 }, { minutes: 60, price: 7000 }] };
-  const offer = packOffer(promo, massage, 60);
+  const promo = { _id: "p1", active: true, packSize: 5, discountPercent: 10, ...scope({ categorySlugs: ["example-category-1"] }) };
+  const coveredItem = { slug: "example-service-1", categorySlug: "example-category-1", options: [{ minutes: 45, price: 6000 }, { minutes: 60, price: 7000 }] };
+  const offer = packOffer(promo, coveredItem, 60);
   assert.deepEqual(offer, { ok: true, pack: { promotionId: "p1", packSize: 5, discountPercent: 10, price: 31500 }, itemPrice: 7000, minutes: 60 });
-  assert.deepEqual(packOffer({ ...promo, active: false }, massage, 60), { ok: false, code: "INACTIVE" });
-  assert.deepEqual(packOffer(promo, { ...massage, slug: "deep-facial", categorySlug: "facials" }, 60), { ok: false, code: "NOT_COVERED" });
-  assert.deepEqual(packOffer(promo, massage, 90), { ok: false, code: "UNKNOWN_OPTION" });
-  assert.deepEqual(packOffer(promo, { ...massage, options: [{ minutes: null, price: 7500 }] }, 60), { ok: false, code: "UNKNOWN_OPTION" });
-  const yen = packOffer(promo, { ...massage, options: [{ minutes: 60, price: 9999 }] }, 60, 0);
+  assert.deepEqual(packOffer({ ...promo, active: false }, coveredItem, 60), { ok: false, code: "INACTIVE" });
+  assert.deepEqual(packOffer(promo, { ...coveredItem, slug: "example-service-2", categorySlug: "example-category-2" }, 60), { ok: false, code: "NOT_COVERED" });
+  assert.deepEqual(packOffer(promo, coveredItem, 90), { ok: false, code: "UNKNOWN_OPTION" });
+  assert.deepEqual(packOffer(promo, { ...coveredItem, options: [{ minutes: null, price: 7500 }] }, 60), { ok: false, code: "UNKNOWN_OPTION" });
+  const yen = packOffer(promo, { ...coveredItem, options: [{ minutes: 60, price: 9999 }] }, 60, 0);
   assert.equal(yen.ok && yen.pack.price, 44996);
 });
 
 test("a promotion links to its first catalogue item, else the first item of a category, else the fallback for all items", () => {
-  assert.deepEqual(linkTarget(scope({ itemSlugs: ["gone", "deep-facial"] }), index, null), { itemSlug: "deep-facial", categorySlug: "facials" });
-  assert.deepEqual(linkTarget(scope({ categorySlugs: ["nails", "massage"] }), index, null), { itemSlug: "relaxing-massage", categorySlug: "massage" });
-  assert.deepEqual(linkTarget(scope({ allItems: true }), index, "hydrating-facial"), { itemSlug: "hydrating-facial", categorySlug: "facials" });
+  assert.deepEqual(linkTarget(scope({ itemSlugs: ["gone", "example-service-2"] }), index, null), { itemSlug: "example-service-2", categorySlug: "example-category-2" });
+  assert.deepEqual(linkTarget(scope({ categorySlugs: ["nails", "example-category-1"] }), index, null), { itemSlug: "example-service-1", categorySlug: "example-category-1" });
+  assert.deepEqual(linkTarget(scope({ allItems: true }), index, "example-service-8"), { itemSlug: "example-service-8", categorySlug: "example-category-2" });
   assert.equal(linkTarget(scope({ allItems: true }), index, null), null);
   assert.equal(linkTarget(scope({ allItems: true }), index, "gone"), null);
-  assert.equal(linkTarget(scope({ itemSlugs: ["gone"] }), index, "deep-facial"), null);
+  assert.equal(linkTarget(scope({ itemSlugs: ["gone"] }), index, "example-service-2"), null);
 });
 
 test("the owner's input is checked as the source did: required fields, pack and discount kept within bounds", () => {
   const full = validatePromotionInput({
     title: { en: " Spring pack ", es: "Bono de primavera", fr: "Forfait printemps", "pt-BR": "Pacote" },
     conditions: { en: "Within a year.", es: "" },
-    itemSlugs: ["relaxing-massage", "relaxing-massage"], categorySlugs: ["facials"], packSize: 5, discountPercent: 10,
+    itemSlugs: ["example-service-1", "example-service-1"], categorySlugs: ["example-category-2"], packSize: 5, discountPercent: 10,
   });
   assert.deepEqual(full, { ok: true, value: {
     title: { en: "Spring pack", es: "Bono de primavera", fr: "Forfait printemps", "pt-BR": "Pacote" }, conditions: { en: "Within a year." },
-    itemSlugs: ["relaxing-massage"], categorySlugs: ["facials"], allItems: false, packSize: 5, discountPercent: 10, image: null,
+    itemSlugs: ["example-service-1"], categorySlugs: ["example-category-2"], allItems: false, packSize: 5, discountPercent: 10, image: null,
     activateAt: null, deactivateAt: null,
   } });
   const missing = [null, "x", {}, { ...pack, title: undefined }, { ...pack, title: { en: "  " } }, { ...pack, title: { English: "x" } },
     { ...pack, title: { en: 3 } }, { ...pack, packSize: 0 }, { ...pack, packSize: "5" }, { ...pack, packSize: undefined },
-    { ...pack, discountPercent: 0 }, { ...pack, discountPercent: Number.NaN }, { ...pack, itemSlugs: [] }, { ...pack, itemSlugs: "relaxing-massage" },
+    { ...pack, discountPercent: 0 }, { ...pack, discountPercent: Number.NaN }, { ...pack, itemSlugs: [] }, { ...pack, itemSlugs: "example-service-1" },
     { ...pack, itemSlugs: [""] }, { ...pack, allItems: "yes" }, { ...pack, conditions: "none" }, { ...pack, image: { data: "AAAA" } }];
   for (const input of missing) assert.deepEqual(validatePromotionInput(input), { ok: false, code: "MISSING_FIELDS" }, JSON.stringify(input));
   const value = (input: object) => {
@@ -202,7 +202,7 @@ test("a new promotion starts switched off and the storefront refuses it until it
   assert.deepEqual(switched.promotion.updatedAt, time.now());
   const found = await promotions.get(promotion._id);
   assert.ok(found.ok);
-  assert.equal(found.promotion.title.en, "Spring massage pack");
+  assert.equal(found.promotion.title.en, "Spring pack");
   assert.deepEqual((await promotions.list({ activeOnly: true })).map((item) => item._id), [promotion._id]);
   assert.deepEqual(await promotions.setActive(promotion._id, "yes"), { ok: false, code: "MISSING_FIELDS" });
   assert.deepEqual(await promotions.setActive("missing", false), { ok: false, code: "NOT_FOUND" });
@@ -296,9 +296,9 @@ test("an update changes the fields given and keeps the promotion coherent", asyn
   const id = created.promotion._id;
   assert.equal(created.promotion.image?.bytes, 30);
   time.advance(1);
-  const renamed = await promotions.update(id, { title: { en: "Massage pack", es: "Bono de masajes" }, packSize: 3 });
+  const renamed = await promotions.update(id, { title: { en: "Example pack", es: "Bono de ejemplo" }, packSize: 3 });
   assert.ok(renamed.ok);
-  assert.deepEqual([renamed.promotion.title, renamed.promotion.packSize, renamed.promotion.discountPercent], [{ en: "Massage pack", es: "Bono de masajes" }, 3, 10]);
+  assert.deepEqual([renamed.promotion.title, renamed.promotion.packSize, renamed.promotion.discountPercent], [{ en: "Example pack", es: "Bono de ejemplo" }, 3, 10]);
   assert.deepEqual(renamed.promotion.updatedAt, time.now());
   assert.deepEqual(renamed.promotion.createdAt, created.promotion.createdAt);
   const plain = await promotions.update(id, { image: null });
@@ -355,13 +355,13 @@ test("the web entry holds the pure functions and the server entry adds the servi
   assert.equal(PROMOTIONS_COLLECTION, "promotions");
 });
 
-test("the example features Example Studio's spring pack and prices it for the gift card checkout", async () => {
+test("the example features Example Shop's spring pack and prices it for the gift card checkout", async () => {
   const time = clock("2026-03-02T10:00:00Z");
   const result = await springPack(createStore({ now: time.now }), time.now);
   assert.deepEqual(result, {
-    title: "Spring massage pack",
-    link: { itemSlug: "relaxing-massage", categorySlug: "massage" },
-    covered: [{ slug: "relaxing-massage", categorySlug: "massage" }],
+    title: "Spring pack",
+    link: { itemSlug: "example-service-1", categorySlug: "example-category-1" },
+    covered: [{ slug: "example-service-1", categorySlug: "example-category-1" }],
     offer: { ok: true, pack: { promotionId: result.offer.ok ? result.offer.pack.promotionId : "", packSize: 5, discountPercent: 10, price: 31500 }, itemPrice: 7000, minutes: 60 },
   });
 });

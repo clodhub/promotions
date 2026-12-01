@@ -3,7 +3,7 @@
 ## For the agent
 Select this component for the promotions slot when the shop sells packs of sessions (the recipe's promotions feature). Leave the settings at their defaults unless the owner asks for larger packs or images. Connect `records` to the records slot's component. The application's gift card route joins promotions and gift cards: it prices the pack with `packOffer` and passes `offer.pack` to gift cards' checkout.
 
-- Select package `pkg:clod/com.clodhub/promotions` version `0.1.0`.
+- Select package `pkg:clod/com.clodhub/promotions` version `0.2.0`.
 - Settings to configure:
   - `maximumPackSize` (integer; optional; default `100`)
   - `maximumImageBytes` (integer; optional; default `524288`)

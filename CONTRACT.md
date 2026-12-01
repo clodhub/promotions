@@ -1,7 +1,7 @@
 # Promotions component
 
 ## Purpose and facilities
-A promotion is a pack of sessions of one catalogue item at a discount, such as five massages at 10% off, with a title and conditions in each of the shop's languages, an optional image and a schedule that switches it on and off. The pack is sold as a gift card for that many sessions: the application takes the pack this component prices (`packOffer`) to gift cards' checkout. The rules (which items a promotion covers, the pack price in whole currency units, where its card links, the checks on the owner's form and which schedules are due) are pure and run the same in the browser and on the server; the server keeps the promotions in the records store the application passes.
+A promotion is a pack of sessions of one catalogue item at a discount, such as five sessions at 10% off, with a title and conditions in each of the shop's languages, an optional image and a schedule that switches it on and off. The pack is sold as a gift card for that many sessions: the application takes the pack this component prices (`packOffer`) to gift cards' checkout. The rules (which items a promotion covers, the pack price in whole currency units, where its card links, the checks on the owner's form and which schedules are due) are pure and run the same in the browser and on the server; the server keeps the promotions in the records store the application passes.
 
 Facilities: `promotions` (Promotions with scheduled switching on and off, pack prices, covered items and links, kept in a records store).
 
@@ -46,7 +46,7 @@ No service or account. Promotions are documents in the records collection `promo
 - `node --test tests/web.test.ts` (web, required-local; tools: node 26.5)
 
 ## Scenarios and presentation
-Example Studio schedules a spring pack of five Relaxing Massages at 10% off for April. It switches on when April starts, the home page features it and links to the massage, and the 60-minute pack sells as a five-session gift card for 338 euros (5 x 75 euros less 10%, rounded to whole euros). The owner switches another promotion off early by hand and it stays off although its start date has passed.
+Example Shop schedules a spring pack of five Example service 1s at 10% off for April. It switches on when April starts, the home page features it and links to the service, and the 60-minute pack sells as a five-session gift card for 338 euros (5 x 75 euros less 10%, rounded to whole euros). The owner switches another promotion off early by hand and it stays off although its start date has passed.
 
 ## Updates and removal
 Patch updates replace the files only; promotions stay in the records store in the form `interfaces/promotion.schema.json` describes. Removing the component leaves the collection `promotions` in the store; gift cards already sold for a promotion keep their sessions.
